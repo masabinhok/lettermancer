@@ -167,13 +167,37 @@ test('racing your best practice test shows its ghost', async ({ page }) => {
   await expect(page.locator('.text .ghost')).toHaveCount(1);
 });
 
-test('the leaderboards open from the Scriptorium', async ({ page }) => {
+test('arrows and number keys reach every leaderboard tab', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('[data-screen="title"]')).toBeVisible();
   await page.keyboard.press('l');
   await expect(page.locator('[data-screen="leaderboards"]')).toBeVisible();
-  await page.keyboard.press('4');
-  await expect(page.getByRole('tab', { name: /Heat/ })).toHaveAttribute('aria-selected', 'true');
+
+  const boards = ['Today', 'This week', 'All time', 'Heat', 'Practice 15s', 'Practice 60s'];
+  const tabs = page.getByRole('tablist', { name: 'Boards' });
+  await expect(tabs.getByRole('tab')).toHaveCount(boards.length);
+
+  async function expectBoard(n: number) {
+    const name = boards[n - 1];
+    await expect(tabs.getByRole('tab', { selected: true })).toHaveAccessibleName(`${n} ${name}`);
+    await expect(page.getByRole('tabpanel', { name, exact: true })).toBeVisible();
+  }
+
+  await expectBoard(1);
+  for (const n of [2, 3, 4, 5, 6, 1]) {
+    await page.keyboard.press('ArrowRight');
+    await expectBoard(n);
+  }
+  for (const n of [6, 5, 4, 3, 2, 1]) {
+    await page.keyboard.press('ArrowLeft');
+    await expectBoard(n);
+  }
+  // Jump out of order so each shortcut has to change tabs.
+  for (const n of [4, 2, 6, 3, 1, 5]) {
+    await page.keyboard.press(String(n));
+    await expectBoard(n);
+  }
+
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-screen="title"]')).toBeVisible();
 });
